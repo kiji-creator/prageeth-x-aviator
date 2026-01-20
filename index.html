@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+    <meta charset="UTF-8">
+    <title>PRAGEETH X AVIATOR</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { overflow-x: hidden; font-family: Segoe UI; background: #000; color: #00ff88; transition: background 0.3s, color 0.3s; }
+        body.light-mode { background: #0a1929; color: #00cfff; }
+        canvas { position: fixed; top: 0; left: 0; z-index: -1; }
+        .container { width: 90%; max-width: 450px; margin: auto; position: relative; top: 20px; }
+        .box { background: rgba(0, 0, 0, 0.85); border-radius: 16px; padding: 20px; margin-bottom: 15px; box-shadow: 0 0 20px #00ff8855; }
+        .light-mode .box { background: rgba(10, 25, 41, 0.9); box-shadow: 0 0 20px #00cfff55; }
+        select, input, button { width: 100%; padding: 12px; border-radius: 10px; border: none; font-size: 16px; margin-bottom: 10px; }
+        select:focus, input:focus { outline: none; box-shadow: 0 0 10px #00ff88; }
+        .light-mode select:focus, .light-mode input:focus { box-shadow: 0 0 10px #00cfff; }
+        button { background: linear-gradient(90deg, #00ff88, #00cfff); font-weight: bold; color: #000; cursor: pointer; transition: 0.3s; }
+        button:hover { box-shadow: 0 0 20px #00ff88; transform: translateY(-2px); }
+        .light-mode button { background: linear-gradient(90deg, #00cfff, #0077ff); }
+        .light-mode button:hover { box-shadow: 0 0 20px #00cfff; }
+        h2 { text-align: center; margin-bottom: 20px; color: #00ff88; }
+        .light-mode h2 { color: #00cfff; }
+        .signal-box { background: #003d1f; color: #00ff88; font-size: 20px; padding: 15px; border-radius: 12px; margin-top: 10px; text-align: center; animation: pulse 1s infinite; }
+        .light-mode .signal-box { background: #002540; color: #00cfff; }
+        @keyframes pulse { 
+            0% { box-shadow: 0 0 10px #00ff88; } 
+            50% { box-shadow: 0 0 25px #00ff88; } 
+            100% { box-shadow: 0 0 10px #00ff88; } 
+        }
+        .light-mode .signal-box { animation: pulse-light 1s infinite; }
+        @keyframes pulse-light { 
+            0% { box-shadow: 0 0 10px #00cfff; } 
+            50% { box-shadow: 0 0 25px #00cfff; } 
+            100% { box-shadow: 0 0 10px #00cfff; } 
+        }
+        #topBar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 16px; }
+        #topBar span:first-child { color: #00ff88; font-weight: bold; }
+        .light-mode #topBar span:first-child { color: #00cfff; }
+        .history table { width: 100%; border-collapse: collapse; }
+        .history th, .history td { border: 1px solid #00ff88; padding: 6px; text-align: center; }
+        .light-mode .history th, .light-mode .history td { border: 1px solid #00cfff; }
+        .history th { background: #003d1f; }
+        .light-mode .history th { background: #002540; }
+        .green-dot { color: #00ff88; font-weight: bold; }
+        .red-dot { color: #ff2f2f; font-weight: bold; }
+        #plane { position: fixed; top: 30%; left: -100px; font-size: 32px; z-index: 999; display: none; }
+        
+        /* New styles */
+        .dashboard-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .logout-btn { background: linear-gradient(90deg, #ff5555, #ff0000); width: auto; padding: 8px 15px; }
+        .light-mode .logout-btn { background: linear-gradient(90deg, #ff7777, #ff3333); }
+        .theme-toggle { background: linear-gradient(90deg, #aa00ff, #ff00ff); width: auto; padding: 8px 15px; margin-left: 10px; }
+        .light-mode .theme-toggle { background: linear-gradient(90deg, #7700cc, #cc00cc); }
+        .time-input-container { display: flex; gap: 10px; margin-bottom: 15px; }
+        .time-input-container select { margin-bottom: 0; }
+        .success-rate { background: #002a15; padding: 10px; border-radius: 10px; margin-top: 10px; text-align: center; }
+        .light-mode .success-rate { background: #002040; }
+        .win-loss-buttons { display: flex; gap: 10px; margin-top: 10px; }
+        .win-loss-buttons button { flex: 1; }
+        .win-btn { background: linear-gradient(90deg, #00ff88, #00cc66); }
+        .light-mode .win-btn { background: linear-gradient(90deg, #00ccff, #0099cc); }
+        .loss-btn { background: linear-gradient(90deg, #ff5555, #cc0000); }
+        .light-mode .loss-btn { background: linear-gradient(90deg, #ff7777, #cc3333); }
+        .signal-container { position: relative; }
+        .signal-status { position: absolute; top: 10px; right: 10px; font-size: 12px; padding: 2px 8px; border-radius: 10px; }
+        .status-pending { background: #555; color: white; }
+        .status-win { background: #00aa00; color: white; }
+        .status-loss { background: #aa0000; color: white; }
+        .loading { display: none; text-align: center; margin: 10px 0; color: #00ff88; }
+        .light-mode .loading { color: #00cfff; }
+        .clear-history-btn { background: linear-gradient(90deg, #ff8800, #ff5500); margin-top: 10px; }
+        .light-mode .clear-history-btn { background: linear-gradient(90deg, #ffaa00, #ff7700); }
+        
+        /* Register Styles */
+        .register-link { text-align: center; margin-top: 15px; color: #00ff88; cursor: pointer; }
+        .light-mode .register-link { color: #00cfff; }
+        .whatsapp-link { text-align: center; margin-top: 10px; color: #00ff88; }
+        .light-mode .whatsapp-link { color: #00cfff; }
+        .whatsapp-link a { color: #00ff88; text-decoration: none; }
+        .light-mode .whatsapp-link a { color: #00cfff; }
+        .user-credentials { background: #002a15; padding: 15px; border-radius: 10px; margin-top: 15px; text-align: center; }
+        .light-mode .user-credentials { background: #002040; }
+        .credentials-display { font-size: 18px; font-weight: bold; margin: 10px 0; }
+        
+        /* Live Time/Date Display */
+        .live-time-display { 
+            background: #002a15; 
+            padding: 10px; 
+            border-radius: 10px; 
+            text-align: center; 
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .light-mode .live-time-display { background: #002040; }
+        .live-time { font-size: 18px; font-weight: bold; }
+        
+        @media (max-width: 500px) { 
+            .container { top: 10px; } 
+            .time-input-container { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="bgCanvas"></canvas>
+
+    <div class="container" id="mainContainer">
+        <!-- LOGIN SCREEN -->
+        <div class="box" id="loginBox">
+            <h2 id="appTitle" style="user-select: none;">PRAGEETH X AVIATOR</h2>
+            
+            <!-- Live Time Display -->
+            <div class="live-time-display">
+                <span>🕒 <span id="liveTime">00:00:00</span></span>
+                <span>📅 <span id="liveDate">01-01-2026</span></span>
+            </div>
+            
+            <input type="text" id="user" placeholder="Username">
+            <div style="position: relative;">
+                <input type="password" id="pass" placeholder="Password">
+                <span style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); cursor: pointer;" onclick="togglePass()">👁</span>
+            </div>
+            <button onclick="login()">LOGIN</button>
+            <div id="msg" style="color: red; text-align: center; margin-top: 10px;"></div>
+            
+            <div class="register-link" onclick="showRegister()">📝 New User? Register Here</div>
+            <div class="whatsapp-link">
+                📞 Contact Admin: 
+                <a href="https://wa.me/94758298793" target="_blank">WhatsApp +94 75 829 8793</a>
+            </div>
+        </div>
+
+        <!-- REGISTER SCREEN -->
+        <div class="box" id="registerBox" style="display: none;">
+            <h2>📝 User Registration</h2>
+            <input type="text" id="regName" placeholder="Your Name">
+            <input type="tel" id="regPhone" placeholder="Phone Number">
+            <button onclick="registerUser()">REGISTER</button>
+            <button onclick="showLogin()" style="background: linear-gradient(90deg, #ff5555, #ff0000);">Back to Login</button>
+            
+            <div id="regMsg" style="color: red; text-align: center; margin-top: 10px;"></div>
+            
+            <div id="userCredentials" class="user-credentials" style="display: none;">
+                <h3>✅ Registration Successful!</h3>
+                <p>Save these credentials and send screenshot to Admin:</p>
+                <div class="credentials-display" id="displayUsername"></div>
+                <div class="credentials-display" id="displayPassword"></div>
+                <p style="font-size: 12px; margin-top: 10px;">
+                    📞 Contact Admin: WhatsApp +94 75 829 8793<br>
+                    ⚠️ Account will work only after Admin approval
+                </p>
+                <button onclick="copyCredentials()" style="background: linear-gradient(90deg, #aa00ff, #ff00ff);">Copy Credentials</button>
+                <button onclick="showLogin()" style="margin-top: 10px;">Go to Login</button>
+            </div>
+        </div>
+
+        <!-- USER DASHBOARD -->
+        <div id="dashboard" style="display: none;">
+            <div class="dashboard-header">
+                <span style="font-weight: bold; font-size: 18px;">PRAGEETH X AVIATOR</span>
+                <div>
+                    <button class="logout-btn" onclick="logout()">Logout</button>
+                    <button class="theme-toggle" onclick="toggleTheme()">🌙/☀️</button>
+                </div>
+            </div>
+            
+            <!-- Live Time Display -->
+            <div class="live-time-display">
+                <span>🕒 <span id="dashLiveTime">00:00:00</span></span>
+                <span>📅 <span id="dashLiveDate">01-01-2026</span></span>
+            </div>
+            
+            <div class="box">
+                <p>👉 PRAGEETH Tip: Chart says win time — that's when you play.</p>
+            </div>
+            
+            <div class="box">
+                <h3>High Odd Value (≥10)</h3>
+                <input type="number" id="odd" placeholder="Example: 22.25" step="0.01" min="10">
+            </div>
+            
+            <div class="box">
+                <h3>Time Input</h3>
+                <div class="time-input-container">
+                    <select id="hour">
+                        <option value="">Hour</option>
+                    </select>
+                    <select id="minute">
+                        <option value="">Minute</option>
+                    </select>
+                    <select id="second">
+                        <option value="">Second</option>
+                    </select>
+                </div>
+            </div>
+            
+            <button id="generateBtn" onclick="generate()">🎯 GENERATE SIGNAL</button>
+            <div id="loading" class="loading">✈️ Calculating Signals... ✈️</div>
+            
+            <!-- Signal boxes -->
+            <div class="signal-container">
+                <div id="signal1" class="signal-box"></div>
+                <div id="signal1Status" class="signal-status status-pending">Pending</div>
+            </div>
+            
+            <div class="signal-container">
+                <div id="signal2" class="signal-box"></div>
+                <div id="signal2Status" class="signal-status status-pending">Pending</div>
+            </div>
+            
+            <div class="signal-container">
+                <div id="signal3" class="signal-box"></div>
+                <div id="signal3Status" class="signal-status status-pending">Pending</div>
+            </div>
+            
+            <div class="signal-container">
+                <div id="signal4" class="signal-box"></div>
+                <div id="signal4Status" class="signal-status status-pending">Pending</div>
+            </div>
+            
+            <div class="signal-container">
+                <div id="signal5" class="signal-box"></div>
+                <div id="signal5Status" class="signal-status status-pending">Pending</div>
+            </div>
+            
+            <!-- Win/Loss Buttons -->
+            <div class="box">
+                <h3>Mark Signal Results</h3>
+                <div class="win-loss-buttons">
+                    <button class="win-btn" onclick="markSignalResult(1, 'win')">S1 ✅</button>
+                    <button class="loss-btn" onclick="markSignalResult(1, 'loss')">S1 ❌</button>
+                </div>
+                <div class="win-loss-buttons">
+                    <button class="win-btn" onclick="markSignalResult(2, 'win')">S2 ✅</button>
+                    <button class="loss-btn" onclick="markSignalResult(2, 'loss')">S2 ❌</button>
+                </div>
+                <div class="win-loss-buttons">
+                    <button class="win-btn" onclick="markSignalResult(3, 'win')">S3 ✅</button>
+                    <button class="loss-btn" onclick="markSignalResult(3, 'loss')">S3 ❌</button>
+                </div>
+                <div class="win-loss-buttons">
+                    <button class="win-btn" onclick="markSignalResult(4, 'win')">S4 ✅</button>
+                    <button class="loss-btn" onclick="markSignalResult(4, 'loss')">S4 ❌</button>
+                </div>
+                <div class="win-loss-buttons">
+                    <button class="win-btn" onclick="markSignalResult(5, 'win')">S5 ✅</button>
+                    <button class="loss-btn" onclick="markSignalResult(5, 'loss')">S5 ❌</button>
+                </div>
+                
+                <div class="success-rate">
+                    <h4>Success Rate</h4>
+                    <div id="successRate">0% (0 Wins / 0 Total)</div>
+                </div>
+            </div>
+            
+            <!-- History -->
+            <div class="box history">
+                <h3>History</h3>
+                <table id="historyTable">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>High Odd</th>
+                            <th>Input Time</th>
+                            <th>Signal Time</th>
+                            <th>Result</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+                <button onclick="downloadCSV()">Download CSV</button>
+                <button class="clear-history-btn" onclick="clearHistory()">Clear History</button>
+            </div>
+            
+            <div class="whatsapp-link" style="margin-top: 20px;">
+                📞 Contact Admin: 
+                <a href="https://wa.me/94758298793" target="_blank">WhatsApp +94 75 829 8793</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Plane animation -->
+    <div id="plane">✈️</div>
+    <audio id="planeSound" preload="auto">
+        <source src="https://assets.mixkit.co/sfx/preview/mixkit-airplane-whoosing-1097.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        // ==================== GLOBAL VARIABLES ====================
+        let historyData = [];
+        let signalResults = {1: 'pending', 2: 'pending', 3: 'pending', 4: 'pending', 5: 'pending'};
+        let successStats = {wins: 0, total: 0};
+        let currentUser = null;
+        
+        // ==================== MATRIX BACKGROUND ====================
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.onresize = resizeCanvas;
+        
+        const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        const fontSize = 20;
+        const columns = Math.floor(canvas.width / fontSize);
+        const drops = [];
+        
+        for(let i = 0; i < columns; i++) {
+            drops[i] = Math.floor(Math.random() * canvas.height / fontSize);
+        }
+        
+        function draw() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = document.body.classList.contains('light-mode') ? '#00cfff' : '#00ff88';
+            ctx.font = fontSize + 'px monospace';
+            
+            for(let i = 0; i < drops.length; i++) {
+                const text = letters.charAt(Math.floor(Math.random() * letters.length));
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                
+                if(drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+            requestAnimationFrame(draw);
+        }
+        draw();
+
+        // ==================== LIVE TIME ====================
+        function getCurrentDateTime() {
+            const now = new Date();
+            const date = now.toLocaleDateString('en-GB'); // DD/MM/YYYY format
+            const time = now.toLocaleTimeString('ta-IN');
+            
+            return {
+                date: date.replace(/\//g, '-'),
+                time: time,
+                fullDate: now
+            };
+        }
+        
+        function updateDateTime() {
+            const dt = getCurrentDateTime();
+            
+            // Update all time displays
+            document.getElementById("liveTime").innerText = dt.time;
+            document.getElementById("liveDate").innerText = dt.date;
+            
+            if(document.getElementById("dashboard").style.display !== 'none') {
+                document.getElementById("dashLiveTime").innerText = dt.time;
+                document.getElementById("dashLiveDate").innerText = dt.date;
+            }
+        }
+        setInterval(updateDateTime, 1000);
+        updateDateTime();
+
+        // ==================== STORAGE FUNCTIONS ====================
+        function loadFromStorage() {
+            const savedHistory = localStorage.getItem('aviatorHistory');
+            const savedStats = localStorage.getItem('aviatorStats');
+            const savedTheme = localStorage.getItem('aviatorTheme');
+            
+            if(savedHistory && currentUser) {
+                const allHistory = JSON.parse(savedHistory);
+                historyData = allHistory[currentUser.username] || [];
+                updateHistoryTable();
+            }
+            
+            if(savedStats && currentUser) {
+                const allStats = JSON.parse(savedStats);
+                successStats = allStats[currentUser.username] || {wins: 0, total: 0};
+                updateSuccessRate();
+            }
+            
+            if(savedTheme === 'light') {
+                document.body.classList.add('light-mode');
+            }
+        }
+        
+        function saveToStorage() {
+            // Save user-specific history
+            if(currentUser) {
+                let allHistory = JSON.parse(localStorage.getItem('aviatorHistory') || '{}');
+                allHistory[currentUser.username] = historyData;
+                localStorage.setItem('aviatorHistory', JSON.stringify(allHistory));
+                
+                let allStats = JSON.parse(localStorage.getItem('aviatorStats') || '{}');
+                allStats[currentUser.username] = successStats;
+                localStorage.setItem('aviatorStats', JSON.stringify(allStats));
+            }
+            
+            localStorage.setItem('aviatorTheme', document.body.classList.contains('light-mode') ? 'light' : 'dark');
+        }
+
+        // ==================== TOGGLE PASSWORD ====================
+        function togglePass() {
+            const p = document.getElementById("pass");
+            p.type = p.type === "password" ? "text" : "password";
+        }
+
+        // ==================== REGISTRATION ====================
+        function showRegister() {
+            document.getElementById("loginBox").style.display = "none";
+            document.getElementById("registerBox").style.display = "block";
+        }
+        
+        function showLogin() {
+            document.getElementById("registerBox").style.display = "none";
+            document.getElementById("loginBox").style.display = "block";
+            document.getElementById("userCredentials").style.display = "none";
+            document.getElementById("regMsg").innerText = "";
+        }
+        
+        function generateUsername() {
+            const prefix = "USER";
+            const randomNum = Math.floor(1000 + Math.random() * 9000);
+            return `${prefix}${randomNum}`;
+        }
+        
+        function generatePassword() {
+            const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$";
+            let password = "";
+            for(let i = 0; i < 8; i++) {
+                password += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return password;
+        }
+        
+        function registerUser() {
+            const name = document.getElementById("regName").value.trim();
+            const phone = document.getElementById("regPhone").value.trim();
+            const msg = document.getElementById("regMsg");
+            
+            if(!name || !phone) {
+                msg.innerText = "Please fill all fields";
+                return;
+            }
+            
+            // Show credentials (but don't save to local storage - admin will add to GitHub)
+            const username = generateUsername();
+            const password = generatePassword();
+            
+            // Show credentials
+            document.getElementById("displayUsername").innerText = `Username: ${username}`;
+            document.getElementById("displayPassword").innerText = `Password: ${password}`;
+            document.getElementById("userCredentials").style.display = "block";
+            
+            // Clear form
+            document.getElementById("regName").value = "";
+            document.getElementById("regPhone").value = "";
+            msg.innerText = "";
+            
+            // Auto-copy
+            copyCredentials();
+        }
+        
+        function copyCredentials() {
+            const username = document.getElementById("displayUsername").innerText.replace("Username: ", "");
+            const password = document.getElementById("displayPassword").innerText.replace("Password: ", "");
+            const text = `Username: ${username}\nPassword: ${password}\n\nContact Admin: WhatsApp +94 75 829 8793`;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                alert("Credentials copied! Send screenshot to Admin on WhatsApp.");
+            });
+        }
+
+        // ==================== LOGIN SYSTEM ====================
+        async function login() {
+            const username = document.getElementById("user").value.trim();
+            const password = document.getElementById("pass").value.trim();
+            const msg = document.getElementById("msg");
+            msg.innerText = "";
+            
+            if(!username || !password) {
+                msg.innerText = "Enter username & password";
+                return;
+            }
+            
+            try {
+                // Fetch user data from GitHub
+                const res = await fetch(
+                    "https://raw.githubusercontent.com/kiji-creator/aviator-server/main/users.json"
+                );
+                
+                if(!res.ok) {
+                    msg.innerText = "Server connection failed";
+                    return;
+                }
+                
+                const data = await res.json();
+                
+                // Find user with matching credentials and approved status
+                const user = data.users.find(u => 
+                    u.username === username && 
+                    u.password === password && 
+                    u.status === "approved"
+                );
+                
+                if(!user) {
+                    msg.innerText = "❌ Account not approved by Admin";
+                    return;
+                }
+                
+                // ✅ LOGIN SUCCESS
+                currentUser = {
+                    username: user.username,
+                    name: user.name || "User"
+                };
+                
+                document.getElementById("loginBox").style.display = "none";
+                document.getElementById("dashboard").style.display = "block";
+                loadFromStorage();
+                
+            } catch (e) {
+                console.error("Login error:", e);
+                msg.innerText = "Server error. Try again later.";
+            }
+        }
+        
+        function logout() {
+            currentUser = null;
+            document.getElementById("loginBox").style.display = "block";
+            document.getElementById("dashboard").style.display = "none";
+            document.getElementById("user").value = "";
+            document.getElementById("pass").value = "";
+            document.getElementById("msg").innerText = "";
+        }
+
+        // ==================== THEME TOGGLE ====================
+        function toggleTheme() {
+            document.body.classList.toggle('light-mode');
+            saveToStorage();
+        }
+
+        // ==================== PLANE ANIMATION ====================
+        function playPlaneAnimation() {
+            const plane = document.getElementById("plane");
+            const sound = document.getElementById("planeSound");
+            
+            plane.style.display = "block";
+            plane.style.left = "-100px";
+            
+            let pos = -100;
+            const interval = setInterval(() => {
+                pos += 15;
+                plane.style.left = pos + "px";
+                
+                if(pos > window.innerWidth) {
+                    clearInterval(interval);
+                    plane.style.display = "none";
+                }
+            }, 30);
+            
+            sound.currentTime = 0;
+            sound.play().catch(e => console.log("Audio play failed:", e));
+        }
+
+        // ==================== POPULATE DROPDOWNS ====================
+        for(let i = 0; i < 24; i++) {
+            let o = document.createElement("option");
+            o.value = i;
+            o.text = i.toString().padStart(2, '0');
+            document.getElementById("hour").appendChild(o);
+        }
+        
+        for(let i = 0; i < 60; i++) {
+            let o = document.createElement("option");
+            o.value = i;
+            o.text = i.toString().padStart(2, '0');
+            document.getElementById("minute").appendChild(o);
+            document.getElementById("second").appendChild(o.cloneNode(true));
+        }
+
+        // ==================== SIGNAL GENERATION LOGIC ====================
+        function generate() {
+            // Reset signal statuses
+            for(let i = 1; i <= 5; i++) {
+                signalResults[i] = 'pending';
+                const statusEl = document.getElementById(`signal${i}Status`);
+                if(statusEl) {
+                    statusEl.className = "signal-status status-pending";
+                    statusEl.textContent = "Pending";
+                }
+            }
+            
+            // Show loading
+            document.getElementById("loading").style.display = "block";
+            document.getElementById("generateBtn").disabled = true;
+            
+            // Get inputs
+            const odd = parseFloat(document.getElementById("odd").value);
+            let h = parseInt(document.getElementById("hour").value);
+            let m = parseInt(document.getElementById("minute").value);
+            let s = parseInt(document.getElementById("second").value);
+            
+            // Validation
+            if(isNaN(odd) || odd < 10) {
+                alert("High Odd must be ≥10");
+                resetGenerateButton();
+                return;
+            }
+            if(isNaN(h) || isNaN(m) || isNaN(s)) {
+                alert("Select Hour, Minute and Second");
+                resetGenerateButton();
+                return;
+            }
+            
+            // Play animation
+            playPlaneAnimation();
+            
+            // Calculate signals
+            setTimeout(() => {
+                calculateSignals(odd, h, m, s);
+                resetGenerateButton();
+            }, 1500);
+        }
+        
+        function resetGenerateButton() {
+            document.getElementById("loading").style.display = "none";
+            document.getElementById("generateBtn").disabled = false;
+        }
+        
+        function calculateTimeWithOverflow(baseHour, baseMinute, addMinutes) {
+            let newHour = baseHour;
+            let newMinute = baseMinute + addMinutes;
+            
+            while(newMinute >= 60) {
+                newMinute -= 60;
+                newHour += 1;
+            }
+            
+            newHour = newHour % 24;
+            
+            return {hour: newHour, minute: newMinute};
+        }
+        
+        function calculateSignals(odd, h, m, s) {
+            // Format input time
+            const inputTimeStr = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+            
+            // SIGNAL 1: Old Logic ✨
+            let sum = h + m;
+            let hour1, minute1;
+            
+            if(sum >= 60) {
+                minute1 = sum - 60;
+                hour1 = h + 1;
+            } else {
+                minute1 = sum;
+                hour1 = h;
+            }
+            
+            if(hour1 >= 24) hour1 -= 24;
+            
+            const nextMinute1 = (minute1 + 1) % 60;
+            const nextHour1 = minute1 === 59 ? (hour1 + 1) % 24 : hour1;
+            
+            const sig1 = `${String(hour1).padStart(2, '0')}:${String(minute1).padStart(2, '0')} / ${String(nextHour1).padStart(2, '0')}:${String(nextMinute1).padStart(2, '0')}`;
+            document.getElementById("signal1").innerHTML = `[ Signal 1 ] ${sig1} ✨`;
+            
+            // SIGNAL 2: Minutes + 10
+            const time2 = calculateTimeWithOverflow(h, m, 10);
+            const nextMinute2 = (time2.minute + 1) % 60;
+            const nextHour2 = time2.minute === 59 ? (time2.hour + 1) % 24 : time2.hour;
+            
+            const sig2 = `${String(time2.hour).padStart(2, '0')}:${String(time2.minute).padStart(2, '0')} / ${String(nextHour2).padStart(2, '0')}:${String(nextMinute2).padStart(2, '0')}`;
+            document.getElementById("signal2").innerHTML = `[ Signal 2 ] ${sig2} 🔹`;
+            
+            // SIGNAL 3: Whole Number Logic
+            const wholeNum = Math.floor(odd);
+            const wholeNumStr = wholeNum.toString();
+            let sig3 = "N/A";
+            
+            if(wholeNumStr.length >= 2) {
+                const digit1 = parseInt(wholeNumStr[0]);
+                const digit2 = parseInt(wholeNumStr[1]);
+                const addValue = (digit1 * digit2) + 1;
+                
+                const time3 = calculateTimeWithOverflow(h, m, addValue);
+                const nextMinute3 = (time3.minute + 1) % 60;
+                const nextHour3 = time3.minute === 59 ? (time3.hour + 1) % 24 : time3.hour;
+                
+                sig3 = `${String(time3.hour).padStart(2, '0')}:${String(time3.minute).padStart(2, '0')} / ${String(nextHour3).padStart(2, '0')}:${String(nextMinute3).padStart(2, '0')}`;
+            }
+            document.getElementById("signal3").innerHTML = `[ Signal 3 ] ${sig3} ✅`;
+            
+            // SIGNAL 4: Simple +3
+            const time4 = calculateTimeWithOverflow(h, m, 3);
+            const nextMinute4 = (time4.minute + 1) % 60;
+            const nextHour4 = time4.minute === 59 ? (time4.hour + 1) % 24 : time4.hour;
+            
+            const sig4 = `${String(time4.hour).padStart(2, '0')}:${String(time4.minute).padStart(2, '0')} / ${String(nextHour4).padStart(2, '0')}:${String(nextMinute4).padStart(2, '0')}`;
+            document.getElementById("signal4").innerHTML = `[ Signal 4 ] ${sig4} ✈️`;
+            
+            // SIGNAL 5: Last Digit × 2
+            const oddStr = odd.toString();
+            let lastDigit = 0;
+            
+            if(oddStr.includes('.')) {
+                const decimalPart = oddStr.split('.')[1];
+                if(decimalPart && decimalPart.length > 0) {
+                    lastDigit = parseInt(decimalPart[decimalPart.length - 1]);
+                } else {
+                    lastDigit = parseInt(oddStr[oddStr.length - 1]);
+                }
+            } else {
+                lastDigit = parseInt(oddStr[oddStr.length - 1]);
+            }
+            
+            if(isNaN(lastDigit)) lastDigit = 0;
+            
+            const addValue5 = lastDigit * 2;
+            const time5 = calculateTimeWithOverflow(h, m, addValue5);
+            const nextMinute5 = (time5.minute + 1) % 60;
+            const nextHour5 = time5.minute === 59 ? (time5.hour + 1) % 24 : time5.hour;
+            
+            const sig5 = `${String(time5.hour).padStart(2, '0')}:${String(time5.minute).padStart(2, '0')} / ${String(nextHour5).padStart(2, '0')}:${String(nextMinute5).padStart(2, '0')}`;
+            document.getElementById("signal5").innerHTML = `[ Signal 5 ] ${sig5} ⭐`;
+            
+            // Add to history
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('ta-IN') + " " + now.toLocaleTimeString('ta-IN');
+            
+            historyData.unshift({
+                date: dateStr,
+                odd: odd.toFixed(2),
+                inputTime: inputTimeStr,
+                signal1: sig1,
+                signal2: sig2,
+                signal3: sig3,
+                signal4: sig4,
+                signal5: sig5,
+                result: "Pending"
+            });
+            
+            if(historyData.length > 50) {
+                historyData = historyData.slice(0, 50);
+            }
+            
+            updateHistoryTable();
+            saveToStorage();
+        }
+
+        // ==================== WIN/LOSS MARKING ====================
+        function markSignalResult(signalNum, result) {
+            signalResults[signalNum] = result;
+            const statusElement = document.getElementById(`signal${signalNum}Status`);
+            
+            if(statusElement) {
+                if(result === 'win') {
+                    statusElement.className = "signal-status status-win";
+                    statusElement.textContent = "✅ Win";
+                } else {
+                    statusElement.className = "signal-status status-loss";
+                    statusElement.textContent = "❌ Loss";
+                }
+            }
+            
+            if(result === 'win') {
+                successStats.wins++;
+            }
+            successStats.total++;
+            
+            updateSuccessRate();
+            saveToStorage();
+        }
+        
+        function updateSuccessRate() {
+            const rate = successStats.total > 0 ? 
+                Math.round((successStats.wins / successStats.total) * 100) : 0;
+            document.getElementById("successRate").textContent = 
+                `${rate}% (${successStats.wins} Wins / ${successStats.total} Total)`;
+        }
+
+        // ==================== HISTORY FUNCTIONS ====================
+        function updateHistoryTable() {
+            const tbody = document.getElementById("historyTable").querySelector("tbody");
+            tbody.innerHTML = "";
+            
+            const recentHistory = historyData.slice(0, 10);
+            
+            recentHistory.forEach((item, index) => {
+                const tr = document.createElement("tr");
+                
+                let resultColor = "";
+                if(item.result === "Win") resultColor = "color: #00ff88;";
+                else if(item.result === "Loss") resultColor = "color: #ff5555;";
+                
+                const allSignals = `${item.signal1}<br>${item.signal2}<br>${item.signal3}<br>${item.signal4}<br>${item.signal5}`;
+                
+                tr.innerHTML = `
+                    <td>${item.date}</td>
+                    <td>${item.odd}</td>
+                    <td>${item.inputTime}</td>
+                    <td>${allSignals}</td>
+                    <td style="${resultColor}">${item.result || 'Pending'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+        
+        function clearHistory() {
+            if(confirm("Are you sure you want to clear all history?")) {
+                historyData = [];
+                successStats = {wins: 0, total: 0};
+                updateHistoryTable();
+                updateSuccessRate();
+                saveToStorage();
+                alert("History cleared successfully!");
+            }
+        }
+        
+        function downloadCSV() {
+            let csv = "Date,High_Odd,Input_Time,Signal1,Signal2,Signal3,Signal4,Signal5,Result\n";
+            
+            historyData.forEach(row => {
+                csv += `"${row.date}",${row.odd},${row.inputTime},"${row.signal1}","${row.signal2}","${row.signal3}","${row.signal4}","${row.signal5}","${row.result || 'Pending'}"\n`;
+            });
+            
+            const blob = new Blob([csv], {type: "text/csv"});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "aviator_history.csv";
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ==================== INITIALIZE ====================
+        window.onload = function() {
+            // Auto-login if already logged in
+            const savedTheme = localStorage.getItem('aviatorTheme');
+            if(savedTheme === 'light') {
+                document.body.classList.add('light-mode');
+            }
+            
+            // Initialize time display
+            updateDateTime();
+        };
+    </script>
+</body>
+</html>
